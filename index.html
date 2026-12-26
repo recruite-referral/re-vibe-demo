@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#090b10">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>RE:VIBE｜イベント体験デモ</title>
+  <link rel="icon" href="./media/logo.webp">
+  <link rel="preload" as="image" href="./media/live-stage.webp">
+  <style>
+    #launch{background:#090b10;color:white;min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;font:500 16px/1.7 system-ui,sans-serif;padding:20px}
+    #launch img{margin:auto;width:190px} #launch a{font-weight:bold;color:#a0fff5;padding:12px}
+    #launch a#open-original{border-radius:8px;background:#d6ff30;color:#090b10;text-decoration:none}
+    #launch small{letter-spacing:2px;color:#c2c1cc}
+    body{margin:0}
+  </style>
+  <script src="./entry.js"></script>
+  <script type="module" src="/src/pages.ts"></script>
+</head>
+<body>
+  <div id="root"><div id="launch">
+    <img src="./media/logo.webp" alt="RE:VIBE"><small>2027.01.30　DANCE SHOWCASE</small>
+    <p id="start-status" role="status">上演画面を読み込んでいます…</p>
+    <a id="open-original" href="https://re-vibe-demo.tsuguaki-toya.chatgpt.site/" hidden>公開デモを開く</a>
+    <a id="retry-start" href="" hidden>もう一度読み込む</a>
+    <noscript>JavaScriptを有効にしてください。</noscript>
+  </div></div>
+</body>
+</html>
