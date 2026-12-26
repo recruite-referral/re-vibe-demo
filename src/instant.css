@@ -85,3 +85,23 @@
 .card-popup .bingo-note {font-size:12px}
 .bingo-page .bingo-row button:disabled {opacity:1}
 .bingo-page .bingo-row button[aria-label=FREE] {font-size:clamp(13px,3.9vw,17px)}
+
+/* Keep the claim above long draw histories on small screens. */
+.bingo-page .drawn-history p {color:#f3f4fa;font-size:15px;line-height:1.65;font-variant-numeric:tabular-nums}
+.bingo-page .card-hint {font-size:13px;line-height:1.5}
+.event-shell .bingo-page .primary {margin-top:10px}
+.bingo-page .primary:disabled {opacity:1;color:#cad0df!important;background:#303441!important}
+.bingo-page .primary:disabled svg {visibility:hidden}
+.claim-state {
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;padding:8px;
+ margin-top:12px;border-radius:8px;font-size:clamp(14px,4.2vw,17px);font-weight:900;
+ line-height:1.45;color:#a9fbff;background:#133539;text-align:center
+}
+.claim-state[data-result="confirmed"] {color:#0b0f14;background:#d6ff30}
+.claim-state svg {flex:none}
+@media(max-height:670px) {
+ .bottom-sheet .bingo-page.card-popup .current-number strong {font-size:36px}
+ .bottom-sheet .card-popup .bingo-letters span {line-height:26px}
+ .bottom-sheet .card-popup .bingo-row button {height:40px}
+ .bottom-sheet .card-popup .primary,.card-popup .claim-state {margin-top:4px;min-height:44px}
+}

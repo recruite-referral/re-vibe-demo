@@ -36,7 +36,7 @@ import {isDemo,freshDemo,sampleReceipt,inviteLink} from './rehearsal';
 import {invited,useLiveRoom} from './live-room';
 import {lineup} from './lineup';
 import './prototype.css';
-import {chooseRecipient,teamLine} from './show';
+import {chooseRecipient,teamLine,countMissing} from './show';
 import './instant.css';
 const demo=isDemo();
 
@@ -269,6 +269,9 @@ function Bingo({compact=false}:{compact?:boolean}){
  const drawn=active||ended?a.state.drawn:[];
  const ready=(!demo||a.room.ready)&&a.cloud.loaded;
  const close=()=>{a.notify('');a.setSheet(null)};
+ const left=card&&active?countMissing(card,new Set(drawn)):null;
+ const hint=ended?'ビンゴは終了しました':!active?'抽選が始まると、ここに番号が表示されます':
+   claimed?'':left===0?'ビンゴ！ 下のボタンで申告できます':left===1?'リーチ！ あと1マスでビンゴです':'出た数字をタップしてマーク';
  const label=claimed?(claimed.status==='confirmed'?'当選確定！ステージへどうぞ':'申告済み・確認をお待ちください'):a.room.busy==='bingo'?'申告中…':'ビンゴを申告';
  return <section className={compact?'bingo-page card-popup':'pad bingo-page'}>
    {compact?<button className="card-close" onClick={close}>閉じる</button>:<h1 className="page-title">BINGO</h1>}
@@ -286,10 +289,11 @@ function Bingo({compact=false}:{compact?:boolean}){
            }}>{n===0?'FREE':n}</button>
        })}</div>)}
      </div>
-     <p className="micro center card-hint" role="status">{compact&&(a.room.problem||a.toast)||(active?'出た数字をタップしてマーク':ended?'ビンゴは終了しました':'抽選が始まると、ここに番号が表示されます')}</p>
-     {drawn.length?<div className="drawn-history"><strong>出た番号</strong><p>{drawn.join(' · ')}</p></div>:null}
+     {(!claimed||compact&&a.room.problem)?<p className="micro center card-hint" role="status">{compact&&(a.room.problem||a.toast)||hint}</p>:null}
      {!compact?<ErrorLine/>:null}
-     {active||claimed?<Primary disabled={!!claimed||!!a.room.busy||!isBingo(card,drawn)||!active} onClick={()=>void a.send('bingo',{},()=>a.notify('申告しました。司会の案内をお待ちください。'))}>{label}</Primary>:null}
+     {claimed?<div className="claim-state" data-result={claimed.status} role="status"><Done size={22} weight="fill"/>{label}</div>
+       :active?<Primary disabled={!!a.room.busy||!isBingo(card,drawn)} onClick={()=>void a.send('bingo')}>{label}</Primary>:null}
+     {drawn.length?<div className="drawn-history"><strong>出た番号</strong><p>{drawn.join(' · ')}</p></div>:null}
      {active?<p className="bingo-note">上位4名がステージへ。景品はくじ引きで決定！</p>:null}
    </>}
  </section>
