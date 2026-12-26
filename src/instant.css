@@ -38,14 +38,50 @@
  .event-shell .live-messages p {font-size:14px;line-height:1.4}
 }
 /* The same lime ring marks the current ball on the card and the venue screen. */
-.event-shell .bingo-page .page-title {font:900 italic 34px/1.1 ReVibe,Arial,sans-serif;letter-spacing:-.04em}
-.event-shell .bingo-page .current-number {gap:18px;margin:6px 0 14px}
-.event-shell .bingo-page .current-number strong {font:900 64px/1.06 ReVibe,sans-serif;font-variant-numeric:tabular-nums}
-.event-shell .bingo-card {border:0;overflow:visible}
-.event-shell .bingo-row,.event-shell .bingo-letters {gap:5px;margin:0 0 5px}
-.event-shell .bingo-letters span {color:#daff36;background:none;border:none;font-weight:900;font-style:italic}
-.event-shell .bingo-row button {background:#1f222c;color:#fff;border:0;font-size:22px;border-radius:7px;height:clamp(43px,6vh,57px)}
-.event-shell .bingo-row .available {box-shadow:inset 0 0 0 2px #d6ff30;color:#d6ff30}
-.event-shell .bingo-row .marked {background:#d6ff30;color:#090b10}
-.event-shell .bingo-row .latest-ball {outline:2px solid #fff;outline-offset:0}
-.event-shell .bingo-page .bingo-note {font-size:12px}
+:is(.event-shell,.bottom-sheet) .bingo-page .page-title {font:900 italic 34px/1.1 ReVibe,Arial,sans-serif;letter-spacing:-.04em}
+:is(.event-shell,.bottom-sheet) .bingo-page .current-number {gap:18px;margin:6px 0 14px}
+:is(.event-shell,.bottom-sheet) .bingo-page .current-number strong {font:900 64px/1.06 ReVibe,sans-serif;font-variant-numeric:tabular-nums}
+:is(.event-shell,.bottom-sheet) .bingo-card {border:0;overflow:visible}
+:is(.event-shell,.bottom-sheet) .bingo-row,:is(.event-shell,.bottom-sheet) .bingo-letters {gap:5px;margin:0 0 5px}
+:is(.event-shell,.bottom-sheet) .bingo-letters span {color:#daff36;background:none;border:none;font-weight:900;font-style:italic}
+:is(.event-shell,.bottom-sheet) .bingo-row button {background:#1f222c;color:#fff;border:0;font-size:22px;border-radius:7px;height:clamp(43px,6vh,57px)}
+:is(.event-shell,.bottom-sheet) .bingo-row .available {box-shadow:inset 0 0 0 2px #d6ff30;color:#d6ff30}
+:is(.event-shell,.bottom-sheet) .bingo-row .marked {background:#d6ff30;color:#090b10}
+:is(.event-shell,.bottom-sheet) .bingo-row .latest-ball {outline:2px solid #fff;outline-offset:0}
+:is(.event-shell,.bottom-sheet) .bingo-page .bingo-note {font-size:12px}
+
+/* Header shortcuts stay accessible while typing, without replacing the current page. */
+.event-shell .event-header.participant-header {gap:5px;padding-inline:10px}
+.event-shell .participant-header .back-button {min-width:38px;min-height:44px;justify-content:center;padding:0;border:0!important}
+.event-shell .participant-header .logo-button {width:130px;min-width:0;flex:0 1 130px}
+.event-shell .participant-header .logo-button img {width:100%;min-width:0}
+.event-shell .participant-header :is(.demo-toggle,.sync-live) {white-space:nowrap;flex:none;padding:3px 6px;font-size:12px;min-height:42px}
+.quick-access {display:flex;align-items:center;flex:none;gap:2px;margin-left:auto}
+.event-shell .participant-header .quick-access button {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ flex:none;min-width:51px;min-height:44px;margin:0;padding:0 4px;
+ font-size:11px;line-height:1.25;font-weight:700;white-space:nowrap
+}
+.event-shell .quick-access .card-shortcut {color:#d6ff30}
+.event-shell .participant-header .quick-access .qr-shortcut {padding-left:9px;border-color:#424754!important}
+.quick-access .qr-shortcut span {font-size:10px}
+@media(max-width:360px) {
+ .event-shell .event-header.participant-header {gap:3px;padding-inline:6px}
+ .event-shell .participant-header .back-button {min-width:34px}
+ .event-shell .participant-header .quick-access button {min-width:46px;padding-inline:3px}
+ .event-shell .participant-header .quick-access .qr-shortcut {padding-left:6px}
+ .event-shell .participant-header :is(.demo-toggle,.sync-live) {padding-inline:4px}
+}
+.bottom-sheet .card-close {
+ position:absolute;right:16px;top:25px;min-width:66px;min-height:44px;
+ background:#232733;border:1px solid #525864;border-radius:10px;color:white;font-size:14px;font-weight:700
+}
+.card-popup p {margin:0}
+.card-popup .card-hint {min-height:26px;padding-top:5px;color:#e2e5ec;font-size:13px;line-height:1.45}
+.bottom-sheet .bingo-page.card-popup .current-number {margin:0 0 5px}
+.bottom-sheet .bingo-page.card-popup .current-number strong {font-size:48px;font-variant-numeric:tabular-nums}
+.card-popup .drawn-history {margin:10px 0;padding:9px 0}
+.bottom-sheet .card-popup .primary {margin-top:10px}
+.card-popup .bingo-note {font-size:12px}
+.bingo-page .bingo-row button:disabled {opacity:1}
+.bingo-page .bingo-row button[aria-label=FREE] {font-size:clamp(13px,3.9vw,17px)}
