@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <title>RE:VIBE｜イベント体験デモ</title>
   <link rel="icon" href="./media/logo.webp">
-  <link rel="preload" as="image" href="./media/live-stage.webp">
+  <link rel="preload" as="image" href="./media/logo.webp">
   <style>
     #launch{background:#090b10;color:white;min-height:100vh;min-height:100dvh;display:grid;place-content:center;text-align:center;font:500 16px/1.7 system-ui,sans-serif;padding:20px}
     #launch img{margin:auto;width:190px} #launch a{font-weight:bold;color:#a0fff5;padding:12px}
@@ -16,7 +16,74 @@
     #launch small{letter-spacing:2px;color:#c2c1cc}
     body{margin:0}
   </style>
-  <script src="./entry.js"></script>
+  <style id="revibe-placeholders">
+    /* Only the demo photo slots use this layout. Ticket QR images keep their native sizing. */
+    .event-shell main img[src$="/media/logo.webp"],
+    .bottom-sheet img.media-full[src$="/media/logo.webp"] {
+      object-fit:contain;
+      object-position:center;
+      padding:8px;
+      background:#10121a;
+    }
+    .event-shell .live-hero:has(> img[src$="/media/logo.webp"]) {
+      display:grid;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:auto minmax(92px,1fr) auto;
+      gap:0;
+      height:auto;
+      min-height:470px;
+    }
+    .handset-screen .event-shell .live-hero:has(> img[src$="/media/logo.webp"]) {
+      min-height:clamp(286px,42svh,375px);
+    }
+    .event-shell .live-hero:has(> img[src$="/media/logo.webp"])::before {content:none}
+    .event-shell .live-hero:has(> img[src$="/media/logo.webp"]) .hero-heading {
+      position:relative;
+      inset:auto;
+      grid-row:1;
+      margin:14px 14px 0 18px;
+    }
+    .event-shell .live-hero > img.hero-photo[src$="/media/logo.webp"] {
+      position:absolute;
+      inset:0;
+      grid-area:2 / 1 / 3 / 2;
+      z-index:0;
+      width:100%;
+      height:100%;
+      max-width:360px;
+      max-height:182px;
+      margin:auto;
+      padding:6px 24px;
+      background:transparent;
+      pointer-events:none;
+    }
+    .event-shell .live-hero:has(> img[src$="/media/logo.webp"]) .live-messages {
+      position:relative;
+      inset:auto;
+      grid-row:3;
+    }
+    .event-shell .program-feature:has(> img[src$="/media/logo.webp"]) {
+      height:auto;
+      background:#10121a;
+    }
+    .event-shell .program-feature > img[src$="/media/logo.webp"] {
+      display:block;
+      height:148px;
+      padding:12px 20px;
+    }
+    .event-shell .program-feature > img[src$="/media/logo.webp"] + div {position:static}
+    .event-shell .program-list img[src$="/media/logo.webp"] {padding:4px}
+    .event-shell .thanks-photo img[src$="/media/logo.webp"],
+    .event-shell main img.team-cover[src$="/media/logo.webp"],
+    .event-shell main img.break-photo[src$="/media/logo.webp"] {padding:20px 32px}
+    @media(max-height:705px), (max-width:360px) {
+      .handset-screen .event-shell .live-hero:has(> img[src$="/media/logo.webp"]) {
+        min-height:255px;
+        grid-template-rows:auto minmax(70px,1fr) auto;
+      }
+    }
+  </style>
+  <script src="./entry.js?v=revibe-logo-1"></script>
   <script type="module" src="/src/pages.ts"></script>
 </head>
 <body>

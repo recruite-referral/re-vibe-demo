@@ -10,7 +10,13 @@
     if(join&&/^[a-f0-9-]{36}\.[a-f0-9-]{36}$/.test(join))direct.hash='join='+join;
   }
   window.__REVIBE_CLOUD__=Object.freeze({environment:'test',ownerOnly:false,appUrl:new URL('./',location.href).href,rootUrl:'',query:query.toString()});
-  window.__REVIBE_ASSETS__=Object.freeze(Object.fromEntries(['logo.webp','live-stage.webp','finale.webp'].map(name=>['/media/'+name,'./media/'+name])));
+  // Keep the server's photo slots intact until event artwork is available.
+  const logo='./media/logo.webp';
+  window.__REVIBE_ASSETS__=Object.freeze({
+    '/media/logo.webp':logo,
+    '/media/live-stage.webp':logo,
+    '/media/finale.webp':logo
+  });
   document.addEventListener('DOMContentLoaded',()=>{
     const link=document.getElementById('open-original');
     if(link)link.href=direct.href;
