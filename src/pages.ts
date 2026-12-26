@@ -8,7 +8,10 @@ async function boot(){
     const result=await response.json();
     if(!Array.isArray(result.lineup)||!result.lineup.length||result.lineup.some((t:any)=>typeof t.name!=='string'||!Array.isArray(t.dancers)))throw new Error('lineup');
     lineup.splice(0,lineup.length,...result.lineup);
-    await import('./main');
+    const params=new URLSearchParams(location.search);
+    const screen=params.get('screen')==='bingo'&&!params.has('ticket')&&!new URLSearchParams(location.hash.slice(1)).has('join');
+    if(screen)await import('./screen');
+    else await import('./main');
   }catch{
     const status=document.getElementById('start-status');
     if(status)status.textContent='デモに接続できませんでした。';

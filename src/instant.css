@@ -1,0 +1,51 @@
+.event-shell .live-messages h2 {color:#dcff50;font-size:14px;letter-spacing:.02em}
+.event-shell .live-messages p {line-height:1.53;font-size:15px;padding-top:0;font-weight:500}
+.instant {text-align:left;min-width:0;margin-bottom:6px}
+.instant-label,.instant-entry,.projection-link {display:flex;align-items:center;gap:8px}
+.instant-label {justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.instant-label label {font-size:14px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
+.instant-label button {color:#a0fff5;font-size:12px;text-decoration:underline;flex-shrink:0}
+.event-shell .instant .instant-entry textarea {
+  resize:none;flex:1;display:block;min-width:0;height:50px;max-height:112px;
+  min-height:50px;border:1px solid #6c7280;border-radius:12px;
+  line-height:24px;font-size:16px;padding:12px;background:#191c25;color:white;
+  margin:0;overflow-y:auto;scroll-margin-block:24px;touch-action:pan-y;
+}
+@supports(field-sizing:content) {
+ .event-shell .instant .instant-entry textarea {field-sizing:content;height:auto}
+}
+.event-shell .instant .instant-entry textarea:focus {outline:2px solid #d6ff30;outline-offset:1px}
+.event-shell .instant .instant-entry textarea::placeholder {color:#bfc3cd;opacity:1}
+.event-shell .instant-entry button {
+  background:#d6ff30;color:#090b10;display:flex;align-items:center;justify-content:center;
+  gap:5px;align-self:stretch;min-height:50px;border-radius:12px;font-weight:900;font-size:16px;
+  padding:0 12px;min-width:76px
+}
+.event-shell .instant-entry button:disabled {opacity:.65}
+.event-shell .instant .instant-info,.event-shell .instant-closed {margin:5px 0 0!important;color:#c6cbd7;font-size:12px;line-height:1.45}
+.event-shell .instant .instant-info {min-height:18px}
+.event-shell .ticket-page .instant {margin:14px 0}
+.projection-link {justify-content:center;min-height:50px;width:100%;border:1px solid #d6ff30;
+  padding:10px 8px;background:#19200b;color:#e2ff6a;border-radius:8px;text-decoration:none;
+  font:700 15px/1.5 ReVibe,sans-serif;margin:14px 0}
+.projection-link svg:last-child {transform:rotate(-45deg)}
+.event-shell .bingo-admin .draw-number {font-variant-numeric:tabular-nums}
+@media (max-width:360px),(max-height:705px) {
+ .event-shell .instant-entry button {min-width:68px;min-height:44px;padding:0 9px}
+ .event-shell .instant .instant-entry textarea {padding:9px;min-height:44px}
+ .event-shell .instant-label {margin-bottom:4px}
+ .event-shell .instant {margin-bottom:0}
+ .event-shell .live-messages p {font-size:14px;line-height:1.4}
+}
+/* The same lime ring marks the current ball on the card and the venue screen. */
+.event-shell .bingo-page .page-title {font:900 italic 34px/1.1 ReVibe,Arial,sans-serif;letter-spacing:-.04em}
+.event-shell .bingo-page .current-number {gap:18px;margin:6px 0 14px}
+.event-shell .bingo-page .current-number strong {font:900 64px/1.06 ReVibe,sans-serif;font-variant-numeric:tabular-nums}
+.event-shell .bingo-card {border:0;overflow:visible}
+.event-shell .bingo-row,.event-shell .bingo-letters {gap:5px;margin:0 0 5px}
+.event-shell .bingo-letters span {color:#daff36;background:none;border:none;font-weight:900;font-style:italic}
+.event-shell .bingo-row button {background:#1f222c;color:#fff;border:0;font-size:22px;border-radius:7px;height:clamp(43px,6vh,57px)}
+.event-shell .bingo-row .available {box-shadow:inset 0 0 0 2px #d6ff30;color:#d6ff30}
+.event-shell .bingo-row .marked {background:#d6ff30;color:#090b10}
+.event-shell .bingo-row .latest-ball {outline:2px solid #fff;outline-offset:0}
+.event-shell .bingo-page .bingo-note {font-size:12px}

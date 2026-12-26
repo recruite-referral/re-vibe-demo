@@ -30,12 +30,14 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
  const [offer,setOffer]=useState<Ticket>(),[sender,setSender]=useState('');
  const latest=useRef(onChange);latest.current=onChange;
  const [links,setLinks]=useState<string[]>([]),[ready,setReady]=useState(false),[problem,setProblem]=useState(''),[busy,setBusy]=useState(''),[ended,setEnded]=useState('');
+ const wire=useRef<BroadcastChannel|null>(null),drawn=useRef('');
  const rev=useRef(0),pending=useRef(false),reading=useRef(false),alive=useRef(false),endedRef=useRef(false);
  const accept=(r:Reply)=>{
    if(!alive.current||endedRef.current||r.rev<rev.current)return;
    setProblem('');setReady(true);if(r.same)return;
    if(r.offer){setOffer(r.offer);setSender(r.sender||'出演者')}
    const first=rev.current===0;
+   if(r.state)drawn.current=r.state.drawn.join(',');
    rev.current=r.rev;if(r.links)setLinks(r.links);latest.current(r,first)
  };
  const fail=(e:any)=>{
@@ -56,8 +58,13 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
   alive.current=true;void refresh();
   const interval=setInterval(refresh,2300);
   const wake=()=>{void refresh()};
+  // Other tabs get a wake-up only. No tickets, room keys or attendee data cross the channel.
+  if(!invited&&typeof BroadcastChannel!=='undefined'){
+   wire.current=new BroadcastChannel('revibe-demo:updated');
+   wire.current.onmessage=wake;
+  }
   document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);window.addEventListener('pageshow',wake);
-  return()=>{alive.current=false;clearInterval(interval);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);window.removeEventListener('pageshow',wake)}
+  return()=>{wire.current?.close();wire.current=null;alive.current=false;clearInterval(interval);document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',wake);window.removeEventListener('pageshow',wake)}
  },[]);
  async function send(cmd:string,fields:Command={},done?:(r:Reply)=>void){
   if(pending.current)return;
@@ -65,9 +72,25 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
   pending.current=true;setBusy(cmd);
   const payload={...fields,first:links[0],cmd,op:crypto.randomUUID()};
   try{
-    let result:Reply;
-    try{result=await exchange(payload)}catch(e:any){if(e.code&&e.code<500)throw e;result=await exchange(payload)}
-    accept(result);done?.(result);
+    const previousDraw=drawn.current;
+    const commit=async()=>{
+      if(cmd==='draw'){
+        const fresh=await exchange({cmd:'read',rev:rev.current});
+        accept(fresh);
+        if(previousDraw!==drawn.current||fresh.state&&fresh.state.settings.phase!=='bingo'){
+          notify('進行が変わったため最新の結果を表示しました');return;
+        }
+      }
+      let result:Reply;
+      try{result=await exchange(payload)}catch(e:any){if(e.code&&e.code<500)throw e;result=await exchange(payload)}
+      accept(result);wire.current?.postMessage('refresh');done?.(result);
+    };
+    if(cmd==='draw'&&navigator.locks){
+      await navigator.locks.request('revibe-demo:draw',{ifAvailable:true},async lock=>{
+        if(!lock){notify('別の画面で抽選中です');void refresh();return}
+        await commit();
+      });
+    }else await commit();
   }catch(e){notify(fail(e));void refresh()}finally{pending.current=false;setBusy('')}
  }
  return {ready,problem,busy,links,send,refresh,ended,invited,slot,offer,sender};

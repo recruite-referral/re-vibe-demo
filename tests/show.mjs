@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {stageStats, countMissing, drawLabel, roundWindow, teamLine, standIns, chooseRecipient} from '../src/show.ts';
+import {CARD} from '../src/event-domain.ts';
+const base={cards:{'cast-1':CARD, 'preview-guest':CARD, 'guest1':CARD, ghost:CARD},activePerformer:'cast-1',
+  tickets:[{personId:'guest1'},{personId:'cast-1'},{personId:'guest1'},{personId:'preview-guest'},{}],drawn:[],claims:[]};
+assert.deepEqual(stageStats(base),{players:2,reach:0,bingo:0,confirmed:0});
+assert.equal(countMissing(CARD,new Set([1,21,58])),1);
+assert.equal(countMissing(CARD,new Set([1,21,58,63])),0);
+for(const row of CARD)assert.equal(countMissing(CARD,new Set(row)),0);
+for(let k=0;k<5;k++)assert.equal(countMissing(CARD,new Set(CARD.map(r=>r[k]))),0);
+assert.equal(countMissing(CARD,new Set([61,50,29,6])),0);
+assert.equal(countMissing(CARD,new Set([1,1,1,1])),3);
+assert.equal(stageStats({...base,drawn:[1,16,31,46]}).reach,2);
+assert.deepEqual(stageStats({...base,drawn:CARD[0],claims:[{status:'confirmed'},{status:'pending'}]}),{players:2,reach:0,bingo:2,confirmed:1});
+assert.deepEqual([1,15,16,30,31,45,46,60,61,75].map(drawLabel),[...'BBIINNGGOO']);
+assert.deepEqual(roundWindow([1,10,11,17,35,59,61]),[59,35,17,11,10]);
+assert.equal(new Set(Object.values(standIns)).size,17);
+assert.equal(teamLine('Badass'),standIns.Badass);
+assert.ok(teamLine('未登録のチーム').length>10);
+assert.equal(chooseRecipient('team-2','team-1','入力中'),'team-1');
+assert.equal(chooseRecipient('team-2','team-1','  '),'team-2');
+assert.equal(chooseRecipient('team-2',null,''),'team-2');
+const source=readFileSync('src/Prototype.tsx','utf8');
+assert.ok(!source.includes('応援メッセージ'));
+assert.ok(!source.includes('a.compose('));
+assert.equal((source.match(/<InlineFeedback /g)||[]).length,3);
+console.log('PASS: stage totals, FREE square, all 12 lines, 75-ball groups, 17 team comments and pinned inline feedback');
