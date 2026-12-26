@@ -1,9 +1,13 @@
+import {practiceState,nextPracticeAction} from './practice';
+import {isBingo} from './event-domain';
 import {demoEndpoint} from './transport';
 import {useEffect,useRef,useState} from 'react';
 import type {EventState,Ticket} from './event-domain';
 type Reply={rev:number,state?:EventState,personId?:string,links?:string[],same?:boolean,available?:boolean,offer?:Ticket,sender?:string,error?:string};
 type Command=Record<string,unknown>;
 const query=new URLSearchParams(location.search);
+export const practice=query.get('play')==='bingo';
+const channel=practice?'re-vibe-demo:practice':'re-vibe-demo';
 const invite=new URLSearchParams(location.hash.slice(1)).get('join');
 export const invited=query.has('ticket')||!!invite;
 const slot=Number(query.get('ticket')?.slice(-1));
@@ -16,7 +20,7 @@ function getId(key:string){
 window.addEventListener('hashchange',()=>{
  if(new URLSearchParams(location.hash.slice(1)).get('join')!==invite)location.reload();
 });
-const identity=invited?{invite,slot,device:getId('re-vibe-demo:device:1')}:{owner:getId('re-vibe-demo:host:1')};
+const identity=invited?{invite,slot,device:getId('re-vibe-demo:device:1')}:{owner:getId(channel+':host:1')};
 async function exchange(body:Command):Promise<Reply>{
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),9000);
  try{
@@ -30,6 +34,7 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
  const [offer,setOffer]=useState<Ticket>(),[sender,setSender]=useState('');
  const latest=useRef(onChange);latest.current=onChange;
  const [links,setLinks]=useState<string[]>([]),[ready,setReady]=useState(false),[problem,setProblem]=useState(''),[busy,setBusy]=useState(''),[ended,setEnded]=useState('');
+ const raw=useRef<EventState|null>(null);
  const wire=useRef<BroadcastChannel|null>(null),drawn=useRef('');
  const rev=useRef(0),pending=useRef(false),reading=useRef(false),alive=useRef(false),endedRef=useRef(false);
  const accept=(r:Reply)=>{
@@ -37,7 +42,12 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
    setProblem('');setReady(true);if(r.same)return;
    if(r.offer){setOffer(r.offer);setSender(r.sender||'出演者')}
    const first=rev.current===0;
-   if(r.state)drawn.current=r.state.drawn.join(',');
+   if(r.state){
+     const visible=practice?practiceState(r.state):r.state;
+     raw.current=r.state;
+     drawn.current=visible.drawn.join(',');
+     r={...r,state:visible};
+   }
    rev.current=r.rev;if(r.links)setLinks(r.links);latest.current(r,first)
  };
  const fail=(e:any)=>{
@@ -60,7 +70,7 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
   const wake=()=>{void refresh()};
   // Other tabs get a wake-up only. No tickets, room keys or attendee data cross the channel.
   if(!invited&&typeof BroadcastChannel!=='undefined'){
-   wire.current=new BroadcastChannel('revibe-demo:updated');
+   wire.current=new BroadcastChannel(channel+':updated');
    wire.current.onmessage=wake;
   }
   document.addEventListener('visibilitychange',wake);window.addEventListener('online',wake);window.addEventListener('pageshow',wake);
@@ -81,12 +91,25 @@ export function useLiveRoom(onChange:(r:Reply,first:boolean)=>void,notify:(s:str
           notify('進行が変わったため最新の結果を表示しました');return;
         }
       }
+      let command:Command=payload;
+      if(practice&&raw.current){
+        const visible=practiceState(raw.current);
+        if(cmd==='draw'){
+          if(visible.drawn.length>=75||visible.settings.phase!=='bingo')return;
+          command={...payload,...nextPracticeAction(raw.current)};
+        }
+        if(cmd==='bingo'||cmd==='confirm'){
+          const id=String(cmd==='confirm'?fields.winner:fields.actor);
+          const card=visible.cards[id];
+          if(!card||!isBingo(card,visible.drawn)){notify('まだビンゴになっていません');return}
+        }
+      }
       let result:Reply;
-      try{result=await exchange(payload)}catch(e:any){if(e.code&&e.code<500)throw e;result=await exchange(payload)}
+      try{result=await exchange(command)}catch(e:any){if(e.code&&e.code<500)throw e;result=await exchange(command)}
       accept(result);wire.current?.postMessage('refresh');done?.(result);
     };
     if(cmd==='draw'&&navigator.locks){
-      await navigator.locks.request('revibe-demo:draw',{ifAvailable:true},async lock=>{
+      await navigator.locks.request(channel+':draw',{ifAvailable:true},async lock=>{
         if(!lock){notify('別の画面で抽選中です');void refresh();return}
         await commit();
       });

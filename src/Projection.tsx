@@ -5,7 +5,9 @@ import {SpeakerHighIcon as Speaker} from '@phosphor-icons/react/dist/csr/Speaker
 import {SpeakerSlashIcon as Quiet} from '@phosphor-icons/react/dist/csr/SpeakerSlash';
 import {PlayIcon as Play} from '@phosphor-icons/react/dist/csr/Play';
 import {StopIcon as Stop} from '@phosphor-icons/react/dist/csr/Stop';
-import {useLiveRoom} from './live-room';
+import QRCode from 'qrcode';
+import {nextTicket} from './practice';
+import {practice,useLiveRoom} from './live-room';
 import {drawLabel,roundWindow,stageStats} from './show';
 import type {EventState} from './event-domain';
 import './projection.css';
@@ -50,7 +52,40 @@ function Digits({latest,rolling,remaining,sound}:{latest?:number,rolling:boolean
    </div>
  </div>
 }
+function Join({url,count,players}:{url:string,count:number,players:number}){
+ const [src,setSrc]=useState('');
+ const [copied,setCopied]=useState('');
+ useEffect(()=>{
+   let active=true;
+   if(url)QRCode.toDataURL(url,{margin:4,width:780,errorCorrectionLevel:'M'}).then(data=>{if(active)setSrc(data)}).catch(()=>{if(active)setCopied('QRを表示できません。参加リンクを使ってください。')});
+   return ()=>{active=false};
+ },[url]);
+ async function copy(){
+   try{await navigator.clipboard.writeText(url);setCopied('参加リンクをコピーしました')}
+   catch{setCopied('下のリンクを長押ししてコピーできます')}
+ }
+ return <div className="rv-join">
+   <div className="rv-qr">{src?<img width="600" height="600" src={src} alt="スマホ用ビンゴ参加QR"/>:<strong>{url?'準備中…':'配布済み'}</strong>}</div>
+   <div><small>{practice?'練習用ビンゴ':'イベントデモ'}　 /　{players}人参加</small>
+     <h2 id="rv-dialog-title">スマホで参加</h2>
+     {url?<><p>カメラで読み取り、{practice?'「カードを受け取る」':'「デモ来場者で受け取る」'}をタップ。</p>
+       <p>1人が受け取ると次のQRに切り替わります。残り{count}枚です。</p>
+       <button onClick={copy}>参加リンクをコピー</button>
+       <a target="_blank" rel="noopener noreferrer" href={url}>参加画面を開く ↗</a>
+       <p role="status">{copied}</p>
+     </>:<p>{practice?'3枚の配布が完了しました。受け取ったカードから遊べます。':'この出演者の3枚を配布しました。配布元の出演者を切り替えると別のQRを表示できます。'}</p>}
+   </div>
+ </div>
+}
+
 export function Projection(){
+ const [panel,setPanel]=useState<'join'|'claims'|'reset'|null>(null);
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+    if(panel&&!dialog.current?.open)dialog.current?.showModal();
+    if(!panel&&dialog.current?.open)dialog.current.close();
+ },[panel]);
+
  const [state,setState]=useState<EventState>();
  const [notice,notify]=useState('');
  const [playing,setPlaying]=useState(false);
@@ -73,6 +108,8 @@ export function Projection(){
  const hits=new Set(draws);
  const remaining=numbers.filter(n=>!hits.has(n));
  const stats=state?stageStats(state):null;
+ const slot=state?nextTicket(state,room.links,practice,location.href):null;
+ const pending=state?.claims.filter(c=>c.status==='pending')??[];
  const live=state?.settings.phase==='bingo';
  const rolling=live&&(playing||room.busy==='draw');
  const done=!remaining.length;
@@ -109,7 +146,7 @@ export function Projection(){
  const toggleView=()=>{if(!rolling)setDisplayOnly(v=>!v)};
  useEffect(()=>{
    const key=(e:KeyboardEvent)=>{
-     if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
+     if(panel||e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return;
      if(e.code==='Space'){
        if(e.target instanceof HTMLElement && e.target.matches('button:not(.rv-draw):focus-visible'))return;
        e.preventDefault();if(!e.repeat)advance();
@@ -125,17 +162,19 @@ export function Projection(){
  return <main className={'rv-stage'+(displayOnly?' rv-watch':'')+(rolling?' is-rolling':'')}>
   <header className="rv-top">
     <img src="./media/logo.webp" alt="RE:VIBE"/>
-    <h1>BINGO<span> LIVE</span></h1>
+    <h1>BINGO<span>{practice?' DEMO':' LIVE'}</span></h1>
     <div className="rv-tools">
       <span className={'rv-sync'+(!connected?' offline':'')} role="status">{phase}</span>
-      <button className="rv-view" disabled={rolling} aria-pressed={displayOnly} onClick={toggleView} title="H キーで切り替え">{displayOnly?'操作を表示':'観覧モード'}</button>
+      <button className="rv-view rv-join-button" disabled={rolling||!connected} onClick={()=>setPanel('join')}>参加QR</button>
+      <button className={'rv-view rv-claims'+(pending.length?' waiting':'')} disabled={rolling||!connected} onClick={()=>setPanel('claims')}>申告 {pending.length}</button>
+      <button className="rv-view rv-view-toggle" disabled={rolling} aria-pressed={displayOnly} onClick={toggleView} title="H キーで切り替え">{displayOnly?'操作を表示':'観覧モード'}</button>
       <button aria-label={sound?'効果音をオフ':'効果音をオン'} aria-pressed={sound} onClick={()=>void toggleSound()}>{sound?<Speaker/>:<Quiet/>}</button>
       <button aria-label={full?'全画面を解除':'全画面表示'} onClick={()=>void toggleFull()} title="全画面表示 (F)">{full?<Shrink/>:<Expand/>}</button>
     </div>
   </header>
   <section className="rv-show">
     <div className="rv-machine">
-      <div className="rv-call"><span>{live?'第'+padded(draws.length+(rolling?1:0))+'回':draws.length?'前回までの結果':'抽選をお待ちください'}</span></div>
+      <div className="rv-call"><span>{live?(!draws.length&&!rolling?'最初の1球':('第'+padded(draws.length+(rolling?1:0))+'回')):draws.length?'前回までの結果':'抽選をお待ちください'}</span></div>
       <Digits latest={latest} rolling={rolling} remaining={remaining} sound={sound?audio.current:null}/>
       <span className="sr-only" aria-live="polite">{rolling?'抽選中':latest?'第'+draws.length+'回、'+drawLabel(latest)+'の'+latest+'番':'抽選前'}</span>
       <div className="rv-start">
@@ -160,11 +199,33 @@ export function Projection(){
     </div>
   </section>
   <footer className="rv-stats">
-    <div>参加者<strong>{stats?.players??'–'}</strong>人</div>
+    <div>{practice?'参加者（司会含む）':'参加者'}<strong>{stats?.players??'–'}</strong>人</div>
     <div>リーチ<strong>{stats?.reach??'–'}</strong>人</div>
     <div>ビンゴ<strong>{stats?.bingo??'–'}</strong>人</div>
     <div>当選確定<strong>{stats?.confirmed??'–'}</strong> / 4人</div>
   </footer>
+  <dialog ref={dialog} className="rv-dialog" aria-labelledby="rv-dialog-title" onClose={()=>setPanel(null)}>
+    <button className="rv-close" onClick={()=>setPanel(null)}>閉じる</button>
+    {panel==='join'?<Join key={slot?.url??'none'} url={slot?.url??''} count={slot?.remaining??0} players={stats?.players??0}/>:null}
+    {panel==='claims'&&state?<div className="rv-review">
+      <h2 id="rv-dialog-title">ビンゴの申告</h2>
+      <p>当選確定 {stats?.confirmed} / 4人</p>
+      {!state.claims.length?<p>スマホでビンゴを申告すると、ここに表示されます。</p>:null}
+      {state.claims.map(c=><div className="rv-claim" key={c.personId}>
+        <strong>{c.nickname}</strong>
+        {c.status==='confirmed'?<span>当選確定</span>:<button disabled={!!room.busy||(stats?.confirmed??0)>=4}
+         onClick={()=>void room.send('confirm',{actor:state.activePerformer||'cast-1',winner:c.personId})}>当選を確定</button>}
+      </div>)}
+      {practice?<><a href="./?play=bingo" target="_blank" rel="noopener noreferrer">司会のカードを開く ↗</a>
+       <button className="rv-reset" onClick={()=>setPanel('reset')}>0球からやり直す</button></>:null}
+     </div>:null}
+    {panel==='reset'&&practice?<div className="rv-review">
+      <h2 id="rv-dialog-title">練習をやり直しますか？</h2>
+      <p>練習用のカードと参加QRが無効になります。イベントのチケットと感想は残ります。</p>
+      <button disabled={!!room.busy} onClick={()=>void room.send('reset',{actor:state?.activePerformer||'cast-1'},()=>{setPanel(null);notify('0球に戻しました。新しい参加QRを開けます')})}>練習をリセットする</button>
+     </div>:null}
+    {panel&&(room.problem||notice)?<p role="alert">{room.problem||notice}</p>:null}
+  </dialog>
   {(room.problem||notice)&&<div className="rv-notice" role="alert">{room.problem||notice}</div>}
  </main>
 }

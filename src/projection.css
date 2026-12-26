@@ -129,3 +129,40 @@
  .rv-machine .rv-hint{font-size:10px}
 }
 .rv-stage .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.rv-tools .rv-join-button,.rv-tools .rv-claims.waiting {background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.rv-tools button.rv-join-button:hover,.rv-tools button.rv-claims.waiting:hover {background:white}
+.rv-stage.rv-watch .rv-tools button:not(.rv-view-toggle) {display:none}
+.rv-dialog {color:#f8f9ff;background:#14141f;border:1px solid #53536a;border-radius:18px;max-width:94vw;max-height:93dvh;
+ padding:clamp(20px,4vw,56px);overflow-y:auto;font:700 clamp(16px,1.5vw,28px)/1.6 ReVibe,sans-serif}
+.rv-dialog::backdrop {background:rgb(4 4 12 / .86)}
+.rv-dialog h2 {font-size:1.65em;margin:12px 0}
+.rv-dialog p {font:inherit;color:#e8e8f3;margin:12px 0}
+.rv-dialog small,.rv-dialog a {color:var(--lime)}
+.rv-dialog a {display:block;font-size:.93em;padding:12px 0;text-decoration:underline}
+.rv-dialog button {padding:9px 16px;min-height:44px;border-radius:9px;background:var(--lime);color:var(--ink)}
+.rv-dialog button:disabled {opacity:.6}
+.rv-dialog .rv-close {position:absolute;right:14px;top:12px;background:#333345;color:white;font-size:16px}
+.rv-join {display:grid;grid-template-columns:min(39vw,65vh) min(34vw,26em);align-items:center;gap:3vw;padding-top:22px}
+.rv-qr {aspect-ratio:1;display:grid;place-items:center;color:#161624;background:white;border-radius:14px;overflow:hidden}
+.rv-qr img {width:100%;height:auto;display:block}
+.rv-join [role=status] {font-size:.85em;min-height:1.5em;margin:0}
+.rv-review {width:min(72vw,550px);padding-top:15px}
+.rv-review .rv-reset {background:#262638;color:#f3eeff;font-size:.9em}
+.rv-claim {display:flex;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid #414151;padding:12px 0}
+.rv-claim span {color:var(--lime)}
+@media(max-width:900px){
+ .rv-tools {gap:5px}
+ .rv-tools .rv-view {font-size:12px;padding-inline:8px}
+ .rv-top h1 span {display:none}
+}
+@media(max-width:720px){
+ .rv-top h1 {display:none}
+ .rv-top .rv-tools .rv-view {padding-inline:6px}
+ .rv-top .rv-tools .rv-view-toggle {max-width:54px;white-space:normal}
+ .rv-top .rv-tools button:not(.rv-view) {width:32px}
+ .rv-join {display:flex;flex-direction:column;max-width:75vw;padding-top:44px}
+ .rv-qr {width:min(68vw,42vh)}
+ .rv-join p {margin:6px 0}
+ .rv-dialog h2 {font-size:1.32em}
+}

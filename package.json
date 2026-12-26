@@ -10,7 +10,7 @@
     "dev": "node scripts/pages-dev.mjs",
     "prebuild": "npm run check:runtime",
     "build": "tsc && node scripts/pages-build.mjs",
-    "test": "node tests/viewport.mjs && node tests/pages.mjs && node tests/show.mjs"
+    "test": "node tests/viewport.mjs && node tests/pages.mjs && node tests/show.mjs && node tests/practice.mjs"
   },
   "dependencies": {
     "@fontsource/roboto": "5.2.10",
