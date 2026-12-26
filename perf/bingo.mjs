@@ -1,4 +1,6 @@
 // Only synthetic, short-lived rooms on our demo. No environment-provided URL, IDs or secrets.
+import {readMarks,toggleMark} from '../src/card-marks.ts';
+import {isBingo} from '../src/event-domain.ts';
 import {appendFileSync} from 'node:fs';
 import {setTimeout as pause} from 'node:timers/promises';
 const origin='https://recruite-referral.github.io';
@@ -123,18 +125,38 @@ async function exercise(roster){
  report('RESULT periodic reads '+latency.length+': '+digest(latency));
  report('RESULT phone update after confirmed draw '+propagation.length+': '+digest(propagation));
  report('RESULT host draw durations in ms: '+[drawMs,...server].join(', ')+'. Verified reads '+count+'.');
- // Small real write burst from eligible distinct tickets only, then verify persistence.
- const canMark=users.filter(u=>u.who!==owner&&u.card.flat().some(n=>room.state.drawn.includes(n))).slice(0,6);
- await group(canMark,async u=>{
+ // Marks are now local. Exercise the same logic plus a JSON round trip per virtual user.
+ const start=performance.now();
+ const marks=users.map(u=>{
+   const n=u.card.flat().find(Boolean);
+   const drawn=[...new Set([...room.state.drawn,n])];
+   const saved=JSON.parse(JSON.stringify(toggleMark(u.card,drawn,[0],n)));
+   return readMarks(u.card,drawn,[0],saved).includes(n);
+ });
+ if(marks.some(v=>!v))throw Error('mark restore');
+ report('RESULT simulated local marks: '+marks.length+' round trips, '+Math.ceil(performance.now()-start)+' ms combined; no API writes.');
+ let winners=[];
+ for(let i=0;i<55;i++){
+   winners=users.filter(u=>u.who!==owner&&isBingo(u.card,room.state.drawn)).slice(0,4);
+   if(winners.length>=4)break;
+   await draw();
+ }
+ if(winners.length<4)throw Error('not enough winners');
+ await group(winners,async u=>{
    const start=performance.now();
-   u.mark=u.card.flat().find(n=>room.state.drawn.includes(n));
-   const result=await api(u.who,'mark',{actor:u.id,value:u.mark,on:true});
-   if(!result.state?.marks[u.id]?.includes(u.mark))throw Error('mark write failed');
+   await api(u.who,'bingo',{actor:u.id});
    return performance.now()-start;
- },'simultaneous marks');
+ },'4 concurrent bingo claims');
  await host('read',{rev:0});
- if(canMark.some(u=>!room.state.marks[u.id]?.includes(u.mark)))throw Error('lost mark');
- report('RESULT persisted simultaneous marks '+canMark.length+'/'+canMark.length+'.');
+ if(!winners.every(u=>room.state.claims.some(c=>c.personId===u.id)))throw Error('missing claim');
+ for(const winner of winners)await host('confirm',{winner:winner.id});
+ await group(winners,async u=>{
+   const start=performance.now();
+   const end=await api(u.who,'read',{rev:u.rev});
+   if(!end.state?.claims.some(c=>c.personId===u.id&&c.status==='confirmed'))throw Error('confirmation missing');
+   return performance.now()-start;
+ },'4 confirmations visible');
+ report('RESULT all 4 claims persisted and confirmed after unscripted draws.');
 }
 
 async function run(){
