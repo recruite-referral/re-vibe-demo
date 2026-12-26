@@ -140,7 +140,7 @@ function Header(){
    {invited?<button className="sync-live" onClick={()=>void a.room.refresh()}>{a.room.problem?'再接続中':'同期中'}</button>:demo?<button className="demo-toggle" onClick={()=>a.setSheet('demo')}>デモ操作</button>:null}
    {operational?<h1 className="header-title">{heading}</h1>:shortcuts?<div className="quick-access">
      <button className="card-shortcut" aria-label="ビンゴカード" aria-haspopup="dialog" aria-expanded={a.sheet==='card'}
-       onClick={()=>{a.keyboard.hide();a.setToast('');a.setSheet('card')}}><Grid size={25} weight="bold"/><span>ビンゴ</span></button>
+       onClick={()=>{a.keyboard.hide();a.notify('');a.setSheet('card')}}><Grid size={25} weight="bold"/><span>ビンゴ</span></button>
      {a.page!=='ticket'?<button className="qr-shortcut" onClick={()=>a.nav('ticket')}><Qr size={25}/><span>チケットQR</span></button>:null}
    </div>:null}
  </header>
@@ -268,7 +268,7 @@ function Bingo({compact=false}:{compact?:boolean}){
  const active=a.state.settings.phase==='bingo',ended=a.state.settings.phase==='after';
  const drawn=active||ended?a.state.drawn:[];
  const ready=(!demo||a.room.ready)&&a.cloud.loaded;
- const close=()=>{a.setToast('');a.setSheet(null)};
+ const close=()=>{a.notify('');a.setSheet(null)};
  const label=claimed?(claimed.status==='confirmed'?'当選確定！ステージへどうぞ':'申告済み・確認をお待ちください'):a.room.busy==='bingo'?'申告中…':'ビンゴを申告';
  return <section className={compact?'bingo-page card-popup':'pad bingo-page'}>
    {compact?<button className="card-close" onClick={close}>閉じる</button>:<h1 className="page-title">BINGO</h1>}
