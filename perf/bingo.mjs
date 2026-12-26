@@ -1,5 +1,4 @@
 // Only synthetic, short-lived rooms on our demo. No environment-provided URL, IDs or secrets.
-import assert from 'node:assert/strict';
 import {appendFileSync} from 'node:fs';
 import {setTimeout as pause} from 'node:timers/promises';
 const origin='https://recruite-referral.github.io';
@@ -46,6 +45,98 @@ async function receive(slot){
  if(!result.personId||!result.state?.cards?.[result.personId])throw Error('card not issued');
  return {who,id:result.personId,rev:result.rev,card:result.state.cards[result.personId]};
 }
+function digest(series){
+ const data=series.slice().sort((a,b)=>a-b);
+ const at=p=>Math.round(data[Math.max(0,Math.ceil(data.length*p)-1)]||0);
+ return 'p50='+at(.50)+' p95='+at(.95)+' p99='+at(.99)+' max='+at(1)+' ms';
+}
+const period=2300;
+async function exercise(roster){
+ const users=[];
+ let enrolled=0;
+ // 63 actual cast cards + 187 independent guests, all in one demo.
+ // Performer reads use the same organizer identity, as in the demo.
+ for(const [member,team] of roster){
+  if(enrolled===63)break;
+  if(member!==room.state.activePerformer)await host('cast',{member,team});
+  const card=room.state.cards[member];
+  if(!card)throw Error('performer card missing');
+  enrolled++;
+  users.push({id:member,who:owner,rev:room.rev,card});
+  for(let slot=1;slot<=3&&users.length<250;slot++)users.push(await receive(slot));
+  if(enrolled%10===0)report('Setup: '+users.length+' cards.');
+ }
+ if(users.length!==250)throw Error('room below 250');
+ await host('scene',{patch:{phase:'bingo'},win:false});
+ if(new Set(users.map(u=>u.id)).size!==250||new Set(users.map(u=>u.card.flat().join(','))).size!==250
+   ||users.some(u=>u.card.flat().join(',')!==room.state.cards[u.id]?.flat().join(',')))throw Error('card mismatch');
+ report('RESULT 250 different cards in one room. 187 independent invitations, 63 cast reads sharing the host identity.');
+ let count=0;
+ const queue=async (user,requireUpdate)=>{
+  const start=performance.now();
+  const next=await api(user.who,'read',{rev:user.rev});
+  const elapsed=performance.now()-start;
+  if(next.rev<user.rev||(requireUpdate&&!next.state)||(!next.state&&!next.same))throw Error('stale');
+  if(next.state&&(next.state.drawn.join(',')!==room.state.drawn.join(',')||
+   next.state.cards[user.id]?.flat().join(',')!==user.card.flat().join(',')))throw Error('state mismatch');
+  user.rev=next.rev;
+  count++;
+  return elapsed;
+ };
+ async function group(people,task,label){
+   const all=await Promise.allSettled(people.map(task));
+   const success=all.filter(v=>v.status==='fulfilled').map(v=>v.value);
+   const failed=all.length-success.length;
+   report('RESULT '+label+' OK '+success.length+'/'+all.length+' '+digest(success));
+   if(failed)throw Error('read failures '+failed+' '+all.find(v=>v.status==='rejected').reason.message);
+   if(success.filter(t=>t>4500).length>success.length*.1)throw Error('high latency stop');
+ }
+ for(const size of [10,50,100,250]){
+   await group(users.slice(0,size),u=>queue(u,false),'ramp '+size);
+   await pause(period);
+ }
+ const draw=async()=>{
+  const before=room.state.drawn.slice();
+  const start=performance.now();
+  await host('draw');
+  if(room.state.drawn.length!==before.length+1||before.includes(room.state.drawn.at(-1)))throw Error('draw failed');
+  return Math.round(performance.now()-start);
+ };
+ const drawMs=await draw();
+ await group(users,u=>queue(u,true),'synchronized draw (host '+drawMs+' ms)');
+ await pause(period);
+ // Clients in the field poll at different offsets. Keep those offsets for six cycles.
+ const latency=[],propagation=[],server=[];
+ let published=performance.now();
+ for(let k=0;k<6;k++){
+   const change=k%2===0;
+   if(change){server.push(await draw());published=performance.now()}
+   const base=performance.now();
+   await group(users,async(u,i)=>{
+     await pause(Math.max(0,base+period*i/users.length-performance.now()));
+     const t=await queue(u,change);
+     latency.push(t);
+     if(change)propagation.push(performance.now()-published);
+     return t;
+   },(change?'draw ':'idle ')+(k+1));
+ }
+ report('RESULT periodic reads '+latency.length+': '+digest(latency));
+ report('RESULT phone update after confirmed draw '+propagation.length+': '+digest(propagation));
+ report('RESULT host draw durations in ms: '+[drawMs,...server].join(', ')+'. Verified reads '+count+'.');
+ // Small real write burst from eligible distinct tickets only, then verify persistence.
+ const canMark=users.filter(u=>u.who!==owner&&u.card.flat().some(n=>room.state.drawn.includes(n))).slice(0,6);
+ await group(canMark,async u=>{
+   const start=performance.now();
+   u.mark=u.card.flat().find(n=>room.state.drawn.includes(n));
+   const result=await api(u.who,'mark',{actor:u.id,value:u.mark,on:true});
+   if(!result.state?.marks[u.id]?.includes(u.mark))throw Error('mark write failed');
+   return performance.now()-start;
+ },'simultaneous marks');
+ await host('read',{rev:0});
+ if(canMark.some(u=>!room.state.marks[u.id]?.includes(u.mark)))throw Error('lost mark');
+ report('RESULT persisted simultaneous marks '+canMark.length+'/'+canMark.length+'.');
+}
+
 async function run(){
  const program=await api({},'program');
  const roster=new Map();
@@ -55,6 +146,7 @@ async function run(){
  if(!room||room.state.feedback.length||room.state.claims.length||room.state.tickets.some(t=>t.performerId&&t.personId))throw Error('expected empty room');
  const start=room.state.drawn.length;
  report('Fresh room: '+start+' balls, '+room.links.length+' guest tickets per performer.');
+ if(capacity)return exercise(roster);
  const guest=await receive(1);
  const [member,team]=[...roster].find(([id])=>id!==room.state.activePerformer);
  await host('cast',{member,team});
@@ -68,7 +160,7 @@ async function run(){
  await host('scene',{patch:{phase:'live'}});
  await host('scene',{patch:{phase:'bingo'},win:false});
  report('Resume: '+room.state.drawn.length+' balls, '+room.state.tickets.length+' tickets retained, '+(await api(guest2.who,'read',{rev:guest2.rev})).state.drawn.length+' on second phone.');
- if(capacity)throw Error('capacity mode pending');
+
 }
 try{await run()}catch(e){report('Stopped at '+e.message.slice(0,100));process.exitCode=1}
 finally{
